@@ -23,6 +23,12 @@ fail() { printf '\n\033[1;31mBAŞARISIZ: %s\033[0m\n' "$*"; exit 1; }
 as_user() { su - "$USER_NAME" -c "export TS_LANG=tr; cd $WORK && $*"; }
 
 step "Hazırlık"
+# CI: GitHub makineleri archive.ubuntu.com'a her zaman ulaşamıyor; iş akışı
+# APT_MIRROR ile makinenin kendi aynasını verir (yerelde boş, değişiklik yok).
+if [[ -n "${APT_MIRROR:-}" ]]; then
+    sed -i -E "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#${APT_MIRROR%/}/#g" \
+        /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+fi
 apt-get update -qq
 apt-get install -y -qq sudo locales > /dev/null
 locale-gen tr_TR.UTF-8 > /dev/null 2>&1 || true
