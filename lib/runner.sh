@@ -61,11 +61,18 @@ component_verify() {
 
 # Durum: ours (script kurdu) | broken (kaydı var, çalışmıyor)
 #        external (script kurmadı ama sistemde var) | absent
+#
+# Dış bileşenin kabuk ayarı defterde kayıtlı olabilir (comp_X_integrate);
+# araç yine kullanıcınındır, bu yüzden "external" kalır ve güncellenmez.
 component_state() {
     local id="$1" has_entries=0
     ledger_lines "$id" | awk -F'\t' '$2 != "note"' | grep . >/dev/null && has_entries=1
     if component_verify "$id"; then
-        ((has_entries)) && echo ours || echo external
+        if ledger_lines "$id" | awk -F'\t' -v n="external:$id" '$2 == "note" && $3 == n { f=1 } END { exit !f }'; then
+            echo external
+        else
+            ((has_entries)) && echo ours || echo external
+        fi
     else
         ((has_entries)) && echo broken || echo absent
     fi
@@ -171,6 +178,34 @@ _runner_after_change() {
     for fn in "${RUNNER_AFTER_CHANGE[@]}"; do "$fn" || true; done
 }
 
+# Sistemde zaten olan araç: paketine ya da dosyasına dokunulmaz, ama kabuk
+# ayarı (zoxide init, eza takma adları, delta'nın git ayarları...) eklenir;
+# yoksa araç seçildiği halde terminalde hiçbir şey değişmezdi. Ayar bir kez
+# eklenir; kaldırınca yalnızca o geri alınır, araç yerinde kalır.
+_runner_integrate_external() {
+    local id="$1" fn
+    TS_CURRENT_COMPONENT="$id"
+    ledger_has note "external:$id" || ledger_add note "external:$id"
+    fn=$(_comp_fn "$id" integrate)
+    if ! declare -F "$fn" >/dev/null; then
+        log_info "%s sistemde zaten var (size ait); dokunulmayacak" "$(comp_label "$id")"
+    elif ledger_lines "$id" | awk -F'\t' '$2 != "note"' | grep . >/dev/null; then
+        log_ok "%s sistemde zaten var; kabuk ayarı ekli" "$(comp_label "$id")"
+    else
+        log_info "%s sistemde zaten var (size ait); araca dokunulmayacak, yalnızca kabuk ayarı eklenecek" "$(comp_label "$id")"
+        if ! "$fn"; then
+            log_err "%s kabuk ayarı eklenemedi; yaptığı değişiklikler geri alınıyor" "$(comp_label "$id")"
+            is_dry_run || undo_component "$id"
+            TS_CURRENT_COMPONENT="core"
+            RUN_FAILED+=("$id")
+            return 1
+        fi
+    fi
+    TS_CURRENT_COMPONENT="core"
+    RUN_SKIPPED+=("$id")
+    return 0
+}
+
 # Tek bileşeni kur; başarısızsa kayıtlarını geri al
 runner_install_one() {
     local id="$1" state fn
@@ -181,17 +216,16 @@ runner_install_one() {
             RUN_SKIPPED+=("$id")
             return 0 ;;
         external)
-            log_info "%s sistemde zaten var (size ait); dokunulmayacak" "$(comp_label "$id")"
-            TS_CURRENT_COMPONENT="$id"
-            ledger_has note "external:$id" || ledger_add note "external:$id"
-            RUN_SKIPPED+=("$id")
-            return 0 ;;
+            _runner_integrate_external "$id"
+            return $? ;;
     esac
 
     fn=$(_comp_fn "$id" install)
     log_step "%s kuruluyor" "${C_BOLD}$(comp_label "$id")${C_RESET}"
     TS_CURRENT_COMPONENT="$id"
     if "$fn" && { is_dry_run || component_verify "$id"; }; then
+        # Araç daha önce kullanıcınındı ama artık script kurdu: "dış" notu düşer
+        is_dry_run || ledger_remove_line "$id"$'\t'note$'\t'"external:$id"
         is_dry_run || log_ok "%s kuruldu" "$(comp_label "$id")"
         RUN_INSTALLED+=("$id")
         TS_CURRENT_COMPONENT="core"
