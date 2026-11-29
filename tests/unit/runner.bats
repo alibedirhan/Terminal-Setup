@@ -43,7 +43,7 @@ setup() {
     runner_install bat
     [ "$(component_state bat)" = "external" ]
     ledger_has note external:bat
-    ! ledger_has pkg bat
+    ! ledger_has pkg bat || false
     grep -q "alias cat=" "$TS_CONFIG_DIR/zsh.d/60-bat.zsh"
 }
 
