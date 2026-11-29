@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Konteynerler archive.ubuntu.com yerine GitHub makinelerinin kendi Ubuntu
+# aynasını kullanır (2026-11'de archive.ubuntu.com'a bağlanılamıyordu).
+env:
+  APT_MIRROR: http://azure.archive.ubuntu.com/ubuntu/
+
 jobs:
   static:
     name: Statik kontroller
@@ -47,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Temiz konteynerde kur, kaldır, karşılaştır
-        run: docker run --rm -v "$PWD:/src:ro" "${{ matrix.image }}" bash /src/tests/e2e/container.sh
+        run: docker run --rm -e APT_MIRROR="$APT_MIRROR" -v "$PWD:/src:ro" "${{ matrix.image }}" bash /src/tests/e2e/container.sh
 
   gnome:
     name: GNOME ayar testi (${{ matrix.image }})
@@ -60,4 +65,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Gerçek dconf ile tema uygula, sıfırla, karşılaştır
-        run: docker run --rm -v "$PWD:/src:ro" "${{ matrix.image }}" bash /src/tests/e2e/gnome.sh
+        run: docker run --rm -e APT_MIRROR="$APT_MIRROR" -v "$PWD:/src:ro" "${{ matrix.image }}" bash /src/tests/e2e/gnome.sh
