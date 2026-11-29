@@ -43,7 +43,7 @@ full_cache() {
 }
 
 # Her satırın ekrandaki genişliği -> satır başına bir sayı
-widths() { LC_ALL=C.UTF-8 awk '{ print length($0) }' <<< "$output" | sort -u; }
+widths() { line_widths <<< "$output" | sort -u; }
 
 @test "söylenecek bir şey yoksa kart çıkmaz; tmux içinde ve TS_WELCOME=off iken de" {
     card_files

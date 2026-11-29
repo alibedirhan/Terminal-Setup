@@ -1,13 +1,22 @@
 # Changelog
 
-## [Yayınlanmadı]
+## [7.0.0] - 2026-11-01
 
-Terminal Setup 7 başladı: [plan](docs/V7_PLAN.md).
+Terminal Setup 7: **uyumlu terminal.** Kurduğu her şey aynı tasarım dilini konuşur: tema seçildiğinde terminal, prompt, karşılama kartı ve araçlar birlikte değişir. Temalar yalnızca renkle değil kişilikleriyle de birbirinden ayrılır. Ayrıntılar: [plan](docs/V7_PLAN.md).
+
+**6.x'ten yükseltme.** Yükseltme kendiliğinden bir şey değiştirmez. Kurulu bileşenlerin dosyaları bir sonraki kurulumda ya da tema uygulamada yenilenir.
+- **Kendiliğinden düzelen:** kaldırma defteri bir sonraki komutta yeni kayıt biçimine çevrilir. Bundan sonra lazygit, btop ve atuin ayarları kaldırmada silinmez, arşive taşınır.
+- **Komutla gelen:**
+  - Yeni görünüm için `theme apply TEMA` ya da `style set KİŞİLİK`.
+  - Yeni özellikler için `install --components welcome,palette`.
+  - Alt+H için tldr'yi yeniden kurun: `remove tldr`, ardından `install --components tldr`.
+- **Prompt:** Powerlevel10k ve kendi Oh My Zsh kurulumunuz olduğu gibi kalır. Starship'e geçmek için `remove p10k`, ardından `install --components starship`.
 
 ### Değişti
 - **Oh My Zsh'siz zsh temeli.** Profiller artık Oh My Zsh kurmaz; Oh My Zsh isteğe bağlı bileşen olarak kalır. Sağladığı varsayılanlar küçük bir temel parçadan gelir: geçmiş, dizin ayarları, tamamlama (önbellekli `compinit`, menüden seçme, büyük/küçük harf duyarsız), tuşlar (↑ önek araması, Home/End/Delete, Ctrl+ok, Ctrl+X Ctrl+E), pencere başlığı ve **OSC 7**: GNOME Terminal ve Ptyxis'te yeni sekme aynı dizinde açılır (Ubuntu bunu yalnızca bash için yapıyor; Türkçe karakterli yollar doğru kodlanır). Eklentiler Oh My Zsh yoksa kendi klasörlerinden doğrudan ve doğru sırayla yüklenir; Oh My Zsh varsa onun listesine eklenir. Çıplak zsh + temel 16–31 ms'de açılıyor.
 - **Varsayılan prompt Starship.** Üç profil de Powerlevel10k yerine Starship kurar; Powerlevel10k isteğe bağlı bileşen olarak kalır (projenin kendi notuna göre bakımı çok sınırlı, yeni özellik gelmiyor). Starship'in ayarı temanın renk rollerinden ve kişiliğinden üretilir, tema ya da kişilik değişince yeniden yazılır: altı kişilik altı farklı prompt biçimi verir (sade, tek satır, dolgu etiketler, hap etiketler, köşeli parantezler, ▸ oklar). Prompt projeyi tanır: git durumu, Node sürümü, Python sanal ortamı, Rust, Go, komut süresi ve hata kodu. Mevcut kurulumlardaki Powerlevel10k'ye dokunulmaz. Menüdeki durum etiketi hangi prompt'un kurulu olduğunu gösterir; yazı tipi teşhisi Starship'i de dikkate alır.
 - Statik kontrol kaynakta ham Nerd Font karakterini reddeder; bu karakterler kaçış dizisiyle yazılır.
+- Testlerin ortasındaki `! komut` satırları (28 yer) hiçbir şeyi denetlemiyordu: bash'in `set -e`'si olumsuzlanan komutun başarısızlığını yok sayar. Hepsi `! komut || false` biçimine çevrildi.
 
 ### Eklendi
 - **Alt+H: yazdığınız komutun kısa yardımı.** Komut satırındaki komutun tldr sayfasından açıklama ve ilk dört örnek istemin üstüne yazılır; yazdığınız satır değişmez. `sudo`, `env` gibi önekler atlanır. Sayfa sistem dilinde aranır, yoksa İngilizcesi gösterilir. Ubuntu 22.04'teki tldr ve sonraki sürümlerdeki tealdeer desteklenir. tldr bileşeniyle gelir; mevcut kurulumda tldr'yi yeniden kurun (`remove tldr`, ardından `install --components tldr`).
@@ -19,6 +28,8 @@ Terminal Setup 7 başladı: [plan](docs/V7_PLAN.md).
 - **Renk rolleri ve okunabilirlik garantisi.** Temanın 16 rengi değişmez; Terminal Setup'ın çizdiği her şey (fzf, btop, tmux, tema önizlemesi) anlamı olan rolleri kullanır. Soluk yazı her tema için 4.5:1 kontrasta ulaşacak şekilde hesaplanır; renkli roller en az 3:1, seçili satır en az 4.5:1 olur. Daha önce fzf başlıkları ve btop'un pasif yazıları 12 temanın 9'unda okunması güç renkteydi (Solarized'da arka planla aynı renk). Her temada bütün sınırlar testle denetlenir.
 
 ### Düzeltildi
+- **Sistemde zaten olan araçlar seçilse de terminalde hiçbir şey değişmiyordu.** zoxide, eza, bat, fd, ripgrep, atuin, delta ya da lazygit kurulumdan önce varsa (Ubuntu'da çoğu apt'tan gelir) bileşen "sizde vardı" denip bütünüyle atlanıyor, kabuk ayarı da eklenmiyordu: `z` çalışmıyor, `ls` eza'ya, `cat` bat'a bağlanmıyor, `fd` ve `lg` takma adları ile delta'nın git ayarı gelmiyordu; Kısayollar ekranı ise bunları kurulu gibi gösteriyordu. Artık aracın kendisine yine dokunulmaz ve güncellenmez, ama kabuk ayarı bir kez eklenir; kaldırınca yalnızca o geri alınır. Kullanıcının kendi kurduğu atuin zsh'ın PATH'inde değilse açılış hata vermez. Mevcut kurulumda ayarları almak için `install --components zoxide,eza,bat,fd,ripgrep,atuin,delta,lazygit` yeterli; kaldırıp yeniden kurmak gerekmez.
+- **Ubuntu 25.10 ve sonrasında önceden kurulu paketler script'in sayılıp kaldırmada silinebiliyordu.** Bu sürümlerde `sort` ve `comm` uutils coreutils'ten gelir: `sort` dil sırasıyla dizer, `comm` bayt sırası bekler. Kurulumun "hangi paketleri ben getirdim" karşılaştırması bu yüzden bazı adlarda yanılıyordu (ör. `libblkid1` kurulunca zaten kurulu `libblkid-dev` de script'in sayılıyordu; gerçek bir 26.04 paket listesinde denemelerin %8'i). Aynı sebeple `verify` "sıralı değil" uyarıları basıyordu. Artık bu listeler bayt sırasıyla yazılıp karşılaştırılır; eski fotoğraflar da karşılaştırmadan önce yeniden dizilir. 26.04'te kurulum yaptıysanız `~/.terminal-setup/ledger` içindeki `pkg` satırlarını başlangıç fotoğrafındaki (`baseline/packages.txt`) paketlerle karşılaştırmanız önerilir.
 - Tema uygulandıktan sonra kurulan lazygit'in tema dosyaları artık temaya ait: görünümü sıfırlayınca onlar da gider (önceden lazygit'e yazılıyordu, sıfırlamada kalıyordu).
 - **Script'in kurduğu lazygit, btop ya da atuin kaldırılınca kullanıcının o araçlara yazdığı ayarlar da siliniyordu.** Bu araçların ayar dizini (`~/.config/lazygit`, `~/.config/btop`, `~/.config/atuin`) önbellek gibi kaydedilip bütünüyle siliniyordu. Artık ayar dosyası (`config.yml`, `btop.conf`, `config.toml`) arşive taşınır; günlük dosyası silinir; dizin yalnızca boş kalırsa silinir, kullanıcının oraya koyduğu başka dosyalar yerinde kalır. Lazygit'in ilk açılışta yazdığı boş `config.yml` gibi boş dosyalar arşive gitmez. 6.x ile yapılmış kurulumların defteri bir sonraki komutta kendiliğinden çevrilir; yeniden kurmak gerekmez.
 - Tek bir bileşen kaldırıldıktan sonra yapılan tam kaldırma `~/.local/bin` gibi boş ortak dizinleri bırakıyordu. Hâlâ dolu olduğu için "core"a devredilen dizinler ilk turda içleri doluyken işlenip defterden düşüyordu; artık ikinci turda, alt dizinden başlanarak siliniyor.

@@ -33,6 +33,24 @@ _verify_list() {
     return 0
 }
 
+# İki listenin farkı: _verify_comm -23|-13 ESKİ YENİ
+# Eski sürümlerin fotoğrafları dil sırasıyla yazılmış olabilir; ikisi de
+# karşılaştırmadan önce bayt sırasına dizilir.
+_verify_comm() {
+    LC_ALL=C comm "$1" <(LC_ALL=C sort -u "$2") <(LC_ALL=C sort -u "$3")
+}
+
+# Ayar dökümü aynı mı? Git ayarları satır listesidir, sırası önemsizdir
+# (eski fotoğraflarda dil sırasıyla yazılmış olabilir); dconf dökümü bölümlüdür,
+# olduğu gibi karşılaştırılır.
+_verify_same() {
+    if [[ "$1" == */gitconfig.txt ]]; then
+        cmp -s <(LC_ALL=C sort "$1") <(LC_ALL=C sort "$2")
+    else
+        cmp -s "$1" "$2"
+    fi
+}
+
 # Karşılaştır: verify_against_baseline [--strict]
 verify_against_baseline() {
     local strict=0 now base="$TS_BASELINE_DIR" diff_out
@@ -67,7 +85,7 @@ verify_against_baseline() {
     )
     local f
     for f in shell.txt gitconfig.txt dconf-gnome-terminal.txt dconf-ptyxis.txt; do
-        if cmp -s "$base/$f" "$now/$f"; then
+        if _verify_same "$base/$f" "$now/$f"; then
             _t "${labels[$f]}"
             _verify_ok "%s kurulum öncesiyle aynı" "$TR"
         else
@@ -78,14 +96,14 @@ verify_against_baseline() {
     done
 
     # 3. Paketler
-    diff_out=$(comm -23 "$base/packages.txt" "$now/packages.txt")
+    diff_out=$(_verify_comm -23 "$base/packages.txt" "$now/packages.txt")
     if [[ -n "$diff_out" ]]; then
         _verify_err "Kurulumdan önce kurulu olup artık olmayan paketler:"
         _verify_list <<< "$diff_out"
     else
         _verify_ok "Önceden kurulu paketlerin hepsi yerinde"
     fi
-    diff_out=$(comm -13 "$base/packages.txt" "$now/packages.txt")
+    diff_out=$(_verify_comm -13 "$base/packages.txt" "$now/packages.txt")
     if [[ -n "$diff_out" ]]; then
         if ((strict)); then _verify_err "Fotoğraftan sonra eklenen paketler:"; else
             _verify_note "Fotoğraftan sonra eklenen paketler (sizin kurduklarınız olabilir):"; fi
@@ -95,14 +113,14 @@ verify_against_baseline() {
     fi
 
     # 4. Dosyalar (izlenen konumlar)
-    diff_out=$(comm -23 "$base/paths.txt" "$now/paths.txt")
+    diff_out=$(_verify_comm -23 "$base/paths.txt" "$now/paths.txt")
     if [[ -n "$diff_out" ]]; then
         _verify_err "Kurulumdan önce var olup artık olmayan dosyalar:"
         _verify_list <<< "$diff_out"
     else
         _verify_ok "Önceden var olan dosyaların hepsi yerinde"
     fi
-    diff_out=$(comm -13 "$base/paths.txt" "$now/paths.txt")
+    diff_out=$(_verify_comm -13 "$base/paths.txt" "$now/paths.txt")
     if [[ -n "$diff_out" ]]; then
         if ((strict)); then _verify_err "Fotoğraftan sonra oluşan dosyalar:"; else
             _verify_note "Fotoğraftan sonra oluşan dosyalar (sizin oluşturduklarınız olabilir):"; fi

@@ -61,7 +61,7 @@ act_pkg() {
     baseline_list_packages > "$after"
     while IFS= read -r name; do
         [[ -z "$name" ]] || ledger_add pkg "$name" || return 1
-    done < <(comm -13 "$before" "$after")
+    done < <(LC_ALL=C comm -13 "$before" "$after")
     if ((rc != 0)); then
         log_err "Paket kurulamadı: %s (log: %s)" "${missing[*]}" "$TS_LOG_FILE"
         return 1
@@ -75,7 +75,7 @@ _pkg_simulate_purge() {
         log_err "Paket kaldırma planı doğrulanamadı; hiçbir paket kaldırılmadı."
         return 1
     }
-    awk '/^(Purg|Remv) / { sub(/:.*/, "", $2); print $2 }' <<< "$plan" | sort -u
+    awk '/^(Purg|Remv) / { sub(/:.*/, "", $2); print $2 }' <<< "$plan" | LC_ALL=C sort -u
 }
 
 # Deftere ait paketleri güvenli biçimde kaldır: pkg_purge_owned paket...
@@ -88,17 +88,17 @@ pkg_purge_owned() {
     ((${#installed[@]} == 0)) && return 0
 
     local owned_file="$TS_TMP/pkgs-owned"
-    printf '%s\n' "${owned[@]}" | sort -u > "$owned_file"
+    printf '%s\n' "${owned[@]}" | LC_ALL=C sort -u > "$owned_file"
 
     plan=$(_pkg_simulate_purge "${installed[@]}") || return 1
-    extra=$(comm -23 <(printf '%s\n' "$plan") "$owned_file")
+    extra=$(LC_ALL=C comm -23 <(printf '%s\n' "$plan") "$owned_file")
     if [[ -z "$extra" ]]; then
         safe=("${installed[@]}")
     else
         # Toplu silme yabancı paket götürüyor; paketleri tek tek dene
         for name in "${installed[@]}"; do
             plan=$(_pkg_simulate_purge "$name") || return 1
-            extra=$(comm -23 <(printf '%s\n' "$plan") "$owned_file")
+            extra=$(LC_ALL=C comm -23 <(printf '%s\n' "$plan") "$owned_file")
             if [[ -z "$extra" ]]; then
                 safe+=("$name")
             else

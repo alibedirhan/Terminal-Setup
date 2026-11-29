@@ -7,6 +7,11 @@ component_tip ripgrep "rg kelime" "Dizinde çok hızlı içerik ara"
 
 comp_ripgrep_install() {
     act_pkg ripgrep || return 1
+    comp_ripgrep_integrate
+}
+
+# Kabuk ayarı; araç sistemde zaten varsa yalnızca bu kısım çalışır
+comp_ripgrep_integrate() {
     act_write_file "$TS_CONFIG_DIR/ripgreprc" "--max-columns=150
 --max-columns-preview
 --smart-case" || return 1
