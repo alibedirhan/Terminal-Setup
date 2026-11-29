@@ -82,7 +82,7 @@ help_for() {
     printf '%s\n' tar '' "$(printf 'uzun%.0s ' {1..40})" '' ' - a:' '   b' > "$FIX/tr-tar"
     COLS=40 help_for tar
     local w
-    w=$(LC_ALL=C.UTF-8 awk 'NR == 1 { print length($0) }' <<< "$output")
+    w=$(line_widths <<< "${lines[0]}")
     ((w <= 40))
     [[ "${lines[0]}" == *"…" ]]
 }
@@ -98,7 +98,7 @@ help_for() {
     output=$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")
     # Geçerli UTF-8 ve en çok 40 sütun
     ! LC_ALL=C.UTF-8 grep -axv ".*" <<< "$output" || false
-    [ "$(LC_ALL=C.UTF-8 awk 'NR == 1 { print length($0) }' <<< "$output")" -le 40 ]
+    [ "$(head -n 1 <<< "$output" | line_widths)" -le 40 ]
 }
 
 @test "Alt+H iki tuş düzeninde de bağlanır" {

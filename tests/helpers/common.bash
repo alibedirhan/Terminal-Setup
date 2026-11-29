@@ -140,6 +140,13 @@ load_lib() {
     log_init
 }
 
+# Girdinin her satırındaki karakter sayısı, satır başına bir sayı. awk
+# kullanılmaz: Ubuntu'nun varsayılan awk'ı mawk UTF-8'de baytları sayar.
+line_widths() {
+    local LC_ALL=C.UTF-8 line
+    while IFS= read -r line; do printf '%s\n' "${#line}"; done
+}
+
 pkg_is_installed() { grep -qxF "$1" "$FAKE_ROOT/dpkg.txt"; }
 
 login_shell() { cat "$FAKE_ROOT/shell"; }
