@@ -284,6 +284,9 @@ I18N_EN=(
     # --- Kurulum çalıştırıcı -------------------------------------------------
     ["%s zaten kurulu"]="%s is already installed"
     ["%s sistemde zaten var (size ait); dokunulmayacak"]="%s is already on the system (yours); leaving it alone"
+    ["%s sistemde zaten var (size ait); araca dokunulmayacak, yalnızca kabuk ayarı eklenecek"]="%s is already on the system (yours); leaving the tool alone, adding only its shell setup"
+    ["%s sistemde zaten var; kabuk ayarı ekli"]="%s is already on the system; its shell setup is in place"
+    ["%s kabuk ayarı eklenemedi; yaptığı değişiklikler geri alınıyor"]="Could not add the shell setup for %s; undoing its changes"
     ["%s kuruluyor"]="Installing %s"
     ["%s kuruldu"]="%s installed"
     ["%s kurulamadı; yaptığı değişiklikler geri alınıyor"]="%s failed to install; undoing its changes"

@@ -161,7 +161,8 @@ comp_bat_verify() { has_cmd batcat || has_cmd bat; }
 ```
 
 - Kaldırma fonksiyonu yazılmaz; defter geri almayı genel olarak yapar.
-- `verify`, bileşen sistemde varsa 0 döner. Script kurmadan önce `verify` başarılıysa bileşen "dış kurulum" sayılır ve dokunulmaz.
+- `verify`, bileşen sistemde varsa 0 döner. Script kurmadan önce `verify` başarılıysa bileşen "dış kurulum" sayılır: paketine ve dosyasına dokunulmaz, güncellenmez.
+- Aracın kabuk ya da git ayarı (zsh parçası, takma ad, `act_gitcfg`) ayrı bir `comp_<ad>_integrate` fonksiyonunda durur ve `install` onu çağırır. Dış kurulumda yalnızca `integrate` çalışır, bir kez: yoksa kullanıcı aracı seçtiği halde terminalde hiçbir şey değişmezdi (Ubuntu'da zoxide, eza, bat, fd çoğu zaman apt'tan zaten gelir). Kayıtları defterde bileşenin adıyla durur; `external:<ad>` notu olduğu sürece durum "dış" kalır. Kaldırma yalnızca bu ayarı geri alır.
 - GitHub release'inden araç için: `act_gh_binary owner/repo 'x86_64-deseni' 'aarch64-deseni' ikili`. Arşivden birden çok dosya (ör. yazı tipleri) için: `act_gh_extract owner/repo 'desen' HEDEF-DİZİN 'glob'...`.
 - Kullanıcının sonradan değiştireceği bir ayar dosyası (btop.conf, wezterm.lua) yalnızca yoksa `act_seed_file` ile oluşturulur: kullanıcı verisi sayılır, üzerine yazılmaz, kaldırırken arşive taşınır.
 - Aracın kendi yazdığı ayar dosyası (lazygit'in `config.yml`'ı gibi) `act_userdata` ile dosya olarak bildirilir, dizini `glob` ile değil. Aksi hâlde kaldırma, kullanıcının o dizine yazdığı her şeyi siler. Önbellek ve günlük dosyaları `glob` olarak kalır.

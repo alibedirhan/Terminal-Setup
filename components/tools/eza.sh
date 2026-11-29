@@ -8,6 +8,11 @@ component_tip eza "lt" "Ağaç görünümü"
 
 comp_eza_install() {
     act_gh_binary eza-community/eza '^eza_x86_64-unknown-linux-musl\.tar\.gz$' '^eza_aarch64-unknown-linux-gnu\.tar\.gz$' eza || return 1
+    comp_eza_integrate
+}
+
+# Kabuk ayarı; araç sistemde zaten varsa yalnızca bu kısım çalışır
+comp_eza_integrate() {
     # Simge ve tarih biçimi kişilikten gelir: tema uygulanınca 65-theme-tools
     # parçası TS_EZA_OPTS'u yeniden tanımlar. Takma adlar diziyi çalışırken okur.
     act_zsh_snippet 60 eza 'TS_EZA_OPTS=(--icons=auto)

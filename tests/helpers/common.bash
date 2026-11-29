@@ -20,6 +20,9 @@ setup_fakesys() {
     export TS_LANG=tr
     unset TS_I18N_MISSING
     unset TS_STATE_DIR TS_CONFIG_DIR TS_BIN_DIR TS_FONT_DIR TS_ARCHIVE_DIR TS_CORE_LOADED
+    # Testler Terminal Setup kurulu bir terminalden çalıştırılınca parçaların
+    # export ettiği değişkenler sızmasın (ör. lazygit parçasının LG_CONFIG_FILE'ı)
+    unset LG_CONFIG_FILE XDG_CONFIG_HOME RIPGREP_CONFIG_PATH BAT_THEME BAT_STYLE EZA_COLORS FZF_DEFAULT_OPTS
     mkdir -p "$HOME" "$TMPDIR" "$FAKE_ROOT/pkgbin" "$FAKE_ROOT/dconf" "$FAKE_ROOT/releases"
     _make_sysbin
     export PATH="$REPO_ROOT/tests/helpers/bin:$FAKE_ROOT/pkgbin:$HOME/.local/bin:$FAKE_ROOT/sysbin"
