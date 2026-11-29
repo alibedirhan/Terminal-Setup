@@ -17,6 +17,20 @@ setup() {
     ledger_has pkg libgit2
 }
 
+@test "dil sırası bayt sırasından farklı olsa da önceden kurulu paket kaydedilmez" {
+    # en_US sırasında libgit2 < libgit-dev, bayt sırasında tersi. comm bayt
+    # sırası bekler; liste dil sırasıyla yazılırsa önceden kurulu libgit-dev
+    # deftere girer ve kaldırmada silinirdi (Ubuntu 26.04, uutils coreutils).
+    local loc
+    for loc in en_US.UTF-8 C.UTF-8; do
+        PATH=/usr/bin:/bin locale -a 2>/dev/null | grep -qix "${loc/UTF-8/utf8}" && break
+    done
+    export LC_ALL="$loc"
+    printf 'bash\ncoreutils\nlibgit-dev\n' > "$FAKE_ROOT/dpkg.txt"
+    act_pkg bat
+    [ "$(ledger_lines bat | awk -F'\t' '$2 == "pkg" { print $3 }' | LC_ALL=C sort | tr '\n' ' ')" = "bat libgit2 " ]
+}
+
 @test "önceden kurulu paket kaydedilmez ve apt çağrılmaz" {
     echo bat >> "$FAKE_ROOT/dpkg.txt"
     act_pkg bat
