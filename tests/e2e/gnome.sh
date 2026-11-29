@@ -114,6 +114,12 @@ fi
 # Root tarafı: hazırlık
 # ---------------------------------------------------------------------------
 step "Hazırlık"
+# CI: GitHub makineleri archive.ubuntu.com'a her zaman ulaşamıyor; iş akışı
+# APT_MIRROR ile makinenin kendi aynasını verir (yerelde boş, değişiklik yok).
+if [[ -n "${APT_MIRROR:-}" ]]; then
+    sed -i -E "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#${APT_MIRROR%/}/#g" \
+        /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+fi
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends sudo gnome-terminal dconf-cli libglib2.0-bin dbus dbus-user-session > /dev/null
 if apt-cache show ptyxis > /dev/null 2>&1; then

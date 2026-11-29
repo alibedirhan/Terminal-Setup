@@ -19,11 +19,15 @@ BASELINE_WATCH=(
 
 baseline_exists() { [[ -f "$TS_BASELINE_DIR/meta" ]]; }
 
+# Listeler bayt sırasıyla (LC_ALL=C) sıralanır: comm da bayt sırası bekler.
+# Ubuntu 25.10+ uutils coreutils'te sort dil ayarına göre sıralar ama comm
+# baytları karşılaştırır; dil sırasıyla yazılmış liste comm'u şaşırtır.
+
 # Kurulu paketlerin sıralı listesi
 baseline_list_packages() {
     has_cmd dpkg-query || return 0
     dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 2>/dev/null \
-        | awk '$1 == "ii" { print $2 }' | sort -u
+        | awk '$1 == "ii" { print $2 }' | LC_ALL=C sort -u
 }
 
 # İzlenen konumlardaki dosya/dizin adları (durum dizini ve arşivler hariç)
@@ -34,12 +38,12 @@ baseline_list_paths() {
         depth="${entry##*:}"
         [[ -d "$dir" ]] || continue
         find "$dir" -mindepth 1 -maxdepth "$depth" 2>/dev/null
-    done | grep -vE "^($TS_STATE_DIR|$HOME/terminal-setup-kaldirilan-)" | sort -u
+    done | grep -vE "^($TS_STATE_DIR|$HOME/terminal-setup-kaldirilan-)" | LC_ALL=C sort -u
 }
 
 baseline_list_gitconfig() {
     has_cmd git || return 0
-    git config --global --list 2>/dev/null | sort
+    git config --global --list 2>/dev/null | LC_ALL=C sort
 }
 
 baseline_dump_dconf() {

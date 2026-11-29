@@ -37,13 +37,49 @@ setup() {
     done
 }
 
-@test "sistemde zaten olan araç dış kurulum sayılır ve dokunulmaz" {
+@test "sistemde zaten olan araç dış kurulum sayılır; paketine dokunulmaz, kabuk ayarı eklenir" {
     echo bat >> "$FAKE_ROOT/dpkg.txt"
     printf '#!/bin/sh\n' > "$FAKE_ROOT/pkgbin/batcat"; chmod +x "$FAKE_ROOT/pkgbin/batcat"
     runner_install bat
     [ "$(component_state bat)" = "external" ]
     ledger_has note external:bat
-    ! ledger_has pkg bat
+    ! ledger_has pkg bat || false
+    grep -q "alias cat=" "$TS_CONFIG_DIR/zsh.d/60-bat.zsh"
+}
+
+@test "dış aracın kabuk ayarı bir kez eklenir; kaldırınca araç yerinde kalır" {
+    mkdir -p "$HOME/.local/bin"
+    printf '#!/bin/sh\n' > "$HOME/.local/bin/zoxide"; chmod +x "$HOME/.local/bin/zoxide"
+    runner_install zoxide
+    grep -q "zoxide init zsh" "$TS_CONFIG_DIR/zsh.d/60-zoxide.zsh"
+    local before
+    before=$(cat "$TS_LEDGER")
+    runner_install zoxide
+    [ "$(cat "$TS_LEDGER")" = "$before" ]
+
+    runner_remove_component zoxide
+    [ ! -e "$TS_CONFIG_DIR/zsh.d/60-zoxide.zsh" ]
+    [ -x "$HOME/.local/bin/zoxide" ]
+    [ "$(component_state zoxide)" = "external" ]
+}
+
+@test "kabuk ayarı olmayan dış araca hiç dokunulmaz" {
+    echo duf >> "$FAKE_ROOT/dpkg.txt"
+    printf '#!/bin/sh\n' > "$FAKE_ROOT/pkgbin/duf"; chmod +x "$FAKE_ROOT/pkgbin/duf"
+    runner_install duf
+    [ "$(component_state duf)" = "external" ]
+    [ "$(ledger_lines duf | awk -F'\t' '$2 != "note"')" = "" ]
+}
+
+@test "kullanıcı kendi aracını silip script'le kurarsa araç script'in olur" {
+    mkdir -p "$HOME/.local/bin"
+    printf '#!/bin/sh\n' > "$HOME/.local/bin/zoxide"; chmod +x "$HOME/.local/bin/zoxide"
+    runner_install zoxide
+    command rm "$HOME/.local/bin/zoxide"
+    [ "$(component_state zoxide)" = "broken" ]
+    runner_install zoxide
+    [ "$(component_state zoxide)" = "ours" ]
+    ! ledger_has note external:zoxide
 }
 
 @test "yarıda kalan bileşen geri alınır; diğerleri etkilenmez" {
